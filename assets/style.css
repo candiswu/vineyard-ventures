@@ -1,26 +1,25 @@
-/*changing slider color*/
-.rc-slider-track {
-    background-color: #A65C6A;
-  }
-  
-  .rc-slider-dot-active {  
-    border-color: #A65C6A;
-    border: solid 2px #A65C6A;
-  }
-
-.rc-slider-handle,
-.rc-slider-handle:active,
-.rc-slider-handle:focus {
-    background-color: #ebc3be; /* Change to your desired color */
-    border-color: #A65C6A; /* Change to your desired color */
-}
-
-/*changing dropdown menu color */
-
-.custom-dropdown .Select-control {
-    width: 75%;
-}
-
-.custom-dropdown .Select-arrow-zone {
-    background-color: #e7cfb7;
-}
+:root { --Dash-Fill-Interactive-Strong: #7A1F2B; --Dash-Fill-Interactive-Weak: #EADBD7;
+        --Dash-Fill-Primary-Hover: #93303D; --Dash-Fill-Primary-Active: #5E1520; }
+body { background: #F7F2EC; color: #2B2B2B;
+       font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; }
+.page { max-width: 1280px; padding: 24px 28px 40px; }
+h1, h2 { font-family: Georgia, "Times New Roman", serif; color: #7A1F2B; }
+h1 { font-size: 2.2rem; margin-bottom: 4px; }
+h2 { font-size: 1.35rem; margin: 28px 0 12px; }
+h3 { font-size: 0.95rem; font-weight: 600; margin-bottom: 8px; }
+.header { border-bottom: 1px solid #E4D8CC; padding-bottom: 14px; }
+.header p { margin: 0; }
+.panel { background: #FFFFFF; border: 1px solid #E8DDD2; border-radius: 6px;
+         padding: 16px 18px; }
+.panel.fill { height: 100%; }
+.small-note { color: #7A746E; font-size: 0.85rem; }
+.slider-block label { font-size: 0.85rem; margin-bottom: 0; }
+.slider-block { margin-bottom: 6px; }
+.result { text-align: center; height: auto; }
+.big-number { font-family: Georgia, serif; font-size: 3.2rem; line-height: 1.1; }
+.result-label { font-size: 1rem; color: #4A4A4A; }
+table.metrics { width: 100%; font-size: 0.92rem; }
+table.metrics td { padding: 6px 4px; border-bottom: 1px solid #F0E8E0; }
+table.metrics td:last-child { text-align: right; font-weight: 600; color: #7A1F2B; }
+.footer { color: #7A746E; font-size: 0.8rem; margin-top: 28px; }
+.result .progress-bar.bg-danger { background-color: #7A1F2B !important; }
