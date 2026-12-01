@@ -93,10 +93,14 @@ Original version: a team project at the SingleStore x Data Science UCSB x
 Coders SB Datathon (January 2024), built by a team of three, including me
 as project lead. It advanced to the finals.
 
+### Original datathon version (2024)
+
+![Original datathon version of the dashboard](docs/original-2024.png)
+
 ### 2026 updates by Candis Wu
 
-The first commit in this repository is the original datathon version.
-Changes since then:
+The first commit in this repository is the original datathon version shown
+above. Changes since then:
 
 - **Fixed reproducibility:** the app now runs on current Dash, loads the
   data from the repository instead of a URL, and pins its dependencies.
