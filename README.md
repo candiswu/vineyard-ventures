@@ -1,27 +1,37 @@
 # Vineyard Ventures
 
-An interactive Python dashboard (Dash, Plotly, scikit-learn) for exploring
-the lab measurements of Portuguese red wines and predicting whether tasters
-would rate a wine 6 or higher out of 10.
+A quick quality check for red wine, built with Python, Dash, Plotly and
+scikit-learn. Enter a wine's lab results to see whether tasters are likely
+to rate it 6 or higher out of 10, and which measurements are linked to
+higher ratings.
 
 ![Vineyard Ventures dashboard](docs/screenshot.png)
 
+## Who it's for
+
+Small winemakers and quality-control staff who already measure things like
+alcohol, acidity and sulphates for each batch. Before a batch goes to
+tasters, they can use it as a screening aid, not a replacement for tasting.
+
 ## The question
 
-Can a wine's chemistry, such as alcohol, acidity and sulphates, predict how
-tasters rate it? And which measurements matter most?
+Can a wine's chemistry predict how tasters rate it? And which measurements
+matter most?
 
 ## What you can do
 
-- **Explore a measurement:** pick one, such as alcohol, and compare wines
-  rated 6+ with wines rated below 6, plus its spread at each taster score.
-- **Predict a wine:** sliders start at a typical wine (the median of each
-  measurement). Move them to see how the predicted chance changes.
-- **Check the model:** see test accuracy next to a simple baseline,
-  cross-validated accuracy for the random forest and a simpler logistic
-  regression, and which measurements the model relies on most.
-- **Get a warning** when a slider is outside the range where 98% of real
-  wines fall.
+The dashboard has three sections, in the order a user needs them:
+
+1. **Check a batch.** Set the four measurements the model relies on most
+   (alcohol, sulphates, volatile acidity, total sulfur dioxide) by dragging
+   or typing. The other seven start at typical values and can be opened
+   under "More measurements." The app shows the chance of a 6+ rating and
+   warns when a value is outside the range where 98% of real wines fall.
+2. **See what separates higher-rated wines.** A ranking of the measurements
+   the model relies on most, plus a chart comparing any one measurement for
+   wines rated 6+ and below 6.
+3. **Know how much to trust it.** Test accuracy against a simple baseline,
+   cross-validated accuracy compared with a simpler model, and limitations.
 
 For example: starting from the typical wine (67% chance of 6+), raise
 **alcohol** from 10.2% to 13% and the chance rises to about 83%. Raise
@@ -100,6 +110,11 @@ Changes since then:
   baseline, with precision and recall, plus 5-fold cross-validation
   comparing the random forest with logistic regression.
 - **Unusual-wine warning** when a slider leaves the typical range.
+- **A clear audience and order:** the original mixed exploration and
+  prediction for a general audience. The update is organized around one
+  user (a winemaker checking a batch): check first, then understand, then
+  judge reliability. It shows the four most important measurements first
+  and lets users type exact lab values.
 - **One model throughout:** the importance chart now comes from the same
   model that makes predictions. The original used a different model.
 - **Accurate descriptions:** replaced claims the data didn't support with

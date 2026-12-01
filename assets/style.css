@@ -24,3 +24,9 @@ table.metrics td:last-child { text-align: right; font-weight: 600; color: #7A1F2
 .footer { color: #7A746E; font-size: 0.8rem; margin-top: 28px; }
 .result .progress-bar.bg-danger { background-color: #7A1F2B !important; }
 .warning-note { margin-top: 12px; padding: 8px 10px; background: #FBF1E4; border-left: 3px solid #C27A2C; color: #6B4A1F; font-size: 0.85rem; text-align: left; }
+.lede { font-size: 1.05rem; max-width: 900px; }
+.stat { font-family: Georgia, serif; font-size: 2rem; color: #7A1F2B; line-height: 1.2; }
+.small-list { padding-left: 18px; font-size: 0.88rem; color: #4A4A4A; }
+details.more summary { cursor: pointer; color: #7A1F2B; font-size: 0.9rem; margin-top: 4px; }
+.result { display: flex; flex-direction: column; justify-content: center; }
+.slider-block input { min-width: 72px; }

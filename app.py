@@ -1,20 +1,36 @@
-"""Vineyard Ventures: explore red wine measurements and predict quality.
+"""Vineyard Ventures: a quick quality check for red wine batches.
+
+Who it's for: small winemakers and quality-control staff who have a batch's
+lab results and want to know (1) whether tasters are likely to rate it 6 or
+higher, and (2) which measurements are linked to higher ratings.
 
 Run with:  python app.py   then open http://127.0.0.1:8050
 """
+import math
+
 import dash
 import dash_bootstrap_components as dbc
-import plotly.express as px
 import plotly.graph_objects as go
 from dash import Input, Output, dcc, html
 
 import model as m
 
 WINE = "#7A1F2B"
-ROSE = "#C98A8F"
-GREY = "#8C8C8C"
+GREY = "#9A9A9A"
 FONT = dict(family="-apple-system, Helvetica Neue, Arial, sans-serif", size=12,
             color="#2B2B2B")
+
+UNITS = {
+    "fixed acidity": "g/L", "volatile acidity": "g/L", "citric acid": "g/L",
+    "residual sugar": "g/L", "chlorides": "g/L", "free sulfur dioxide": "mg/L",
+    "total sulfur dioxide": "mg/L", "density": "g/mL", "pH": "",
+    "sulphates": "g/L", "alcohol": "% vol",
+}
+
+# The 4 measurements the model relies on most are shown first; the rest are
+# tucked away and start at a typical value.
+TOP = list(m.importance.sort_values(ascending=False).index[:4])
+REST = [f for f in m.FEATURES if f not in TOP]
 
 app = dash.Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP],
                 title="Vineyard Ventures")
@@ -29,168 +45,137 @@ def style_fig(fig, height=300):
     return fig
 
 
+def label(feature):
+    return f"{feature} ({UNITS[feature]})" if UNITS[feature] else feature
+
+
+def round_step(lo, hi):
+    """A round step size (like 0.01 or 1) giving about 100 steps or more."""
+    return 10 ** math.floor(math.log10((hi - lo) / 100))
+
+
 def slider(feature):
     s = m.slider_specs[feature]
     return html.Div(className="slider-block", children=[
-        html.Label(feature),
+        html.Label(label(feature)),
         dcc.Slider(id=f"s-{feature}", min=s["min"], max=s["max"], value=s["value"],
-                   step=(s["max"] - s["min"]) / 100,
+                   step=round_step(s["min"], s["max"]),
                    marks={s["min"]: f"{s['min']:g}", s["max"]: f"{s['max']:g}"},
-                   tooltip={"placement": "top"},
-                   allow_direct_input=False),
+                   tooltip={"placement": "top"}),
     ])
 
 
+top = m.importance.sort_values()
 importance_fig = style_fig(go.Figure(go.Bar(
-    x=m.importance.values, y=m.importance.index, orientation="h",
-    marker_color=WINE, hovertemplate="%{y}: %{x:.2f}<extra></extra>")), height=320)
-importance_fig.update_xaxes(title="Importance in the model")
-
-half = (len(m.FEATURES) + 1) // 2
+    x=top.values, y=top.index, orientation="h",
+    marker_color=[WINE if f in TOP else "#D9C3C5" for f in top.index],
+    hovertemplate="%{y}: %{x:.2f}<extra></extra>")), height=330)
+importance_fig.update_xaxes(title="How much the model relies on it")
 
 # ---- Layout -----------------------------------------------------------------
 
 app.layout = dbc.Container(fluid=True, className="page", children=[
     html.Header(className="header", children=[
         html.H1("Vineyard Ventures"),
-        html.P(f"Explore lab measurements of {len(m.wine):,} Portuguese red wines "
-               "and see which ones tasters rated highly."),
-        html.P("Updated 2026 version of a 2024 datathon team project (finalist).",
+        html.P(className="lede", children=[
+            "A quick check for ", html.B("winemakers and quality-control staff"),
+            ": enter a red wine's lab results to see whether tasters are likely "
+            "to rate it 6 or higher out of 10, and which measurements are linked "
+            "to higher ratings."]),
+        html.P(f"Based on {len(m.wine):,} Portuguese red wines rated by expert "
+               "tasters. A screening aid, not a replacement for tasting.",
                className="small-note"),
     ]),
 
-    html.H2("Explore a measurement"),
-    dbc.Row(className="g-3", children=[
-        dbc.Col(md=4, children=[
-            html.Div(className="panel fill", children=[
-                dcc.Dropdown(id="attr", options=m.FEATURES, value="alcohol",
-                             clearable=False),
-                html.Div(id="attr-text", className="mt-3"),
-            ])
-        ]),
-        dbc.Col(md=4, children=[
-            html.Div(className="panel fill", children=[
-                html.H3("Rated 6+ vs. below 6"),
-                dcc.Graph(id="hist", config={"displayModeBar": False}),
-            ])
-        ]),
-        dbc.Col(md=4, children=[
-            html.Div(className="panel fill", children=[
-                html.H3("By taster score"),
-                dcc.Graph(id="box", config={"displayModeBar": False}),
-            ])
-        ]),
-    ]),
-
-    html.H2("Predict a wine"),
+    # 1. Check a batch -------------------------------------------------------
+    html.H2("1. Check a batch"),
     dbc.Row(className="g-3", children=[
         dbc.Col(md=7, children=[
             html.Div(className="panel", children=[
-                html.P("Sliders start at a typical wine (the median of each "
-                       "measurement). Move them to describe a different wine.",
+                html.P("Start from a typical wine and set the measurements that "
+                       "matter most. Drag a slider, or type a value in its box and press Tab.",
                        className="small-note"),
-                dbc.Row([
-                    dbc.Col([slider(f) for f in m.FEATURES[:half]]),
-                    dbc.Col([slider(f) for f in m.FEATURES[half:]]),
+                dbc.Row([dbc.Col(slider(f), md=6) for f in TOP]),
+                html.Details(className="more", children=[
+                    html.Summary(f"More measurements ({len(REST)}, set to typical "
+                                 "values)"),
+                    dbc.Row([dbc.Col(slider(f), md=6) for f in REST],
+                            className="mt-2"),
                 ]),
                 dbc.Button("Reset to typical wine", id="reset", size="sm",
                            outline=True, color="secondary", className="mt-2"),
             ])
         ]),
         dbc.Col(md=5, children=[
-            html.Div(className="panel result", children=[
+            html.Div(className="panel result fill", children=[
                 html.H3("Chance tasters rate it 6 or higher"),
                 html.Div(id="result"),
             ]),
-            html.Div(className="panel mt-3", children=[
-                html.H3("What drives the model"),
-                dcc.Graph(id="importance", figure=importance_fig,
-                          config={"displayModeBar": False}),
-            ]),
         ]),
     ]),
 
-    html.H2("About the model"),
+    # 2. What separates higher-rated wines -----------------------------------
+    html.H2("2. What separates higher-rated wines"),
+    dbc.Row(className="g-3", children=[
+        dbc.Col(md=5, children=[
+            html.Div(className="panel fill", children=[
+                html.H3("Measurements the model relies on most"),
+                dcc.Graph(figure=importance_fig, config={"displayModeBar": False}),
+            ])
+        ]),
+        dbc.Col(md=7, children=[
+            html.Div(className="panel fill", children=[
+                dbc.Row([
+                    dbc.Col(html.H3("Compare one measurement"), width="auto"),
+                    dbc.Col(dcc.Dropdown(id="attr", options=m.FEATURES,
+                                         value="alcohol", clearable=False)),
+                ], align="center"),
+                html.Div(id="attr-text", className="mt-2"),
+                dcc.Graph(id="hist", config={"displayModeBar": False}),
+            ])
+        ]),
+    ]),
+
+    # 3. How much to trust this ----------------------------------------------
+    html.H2("3. How much to trust this"),
     html.Div(className="panel", children=[
         dbc.Row([
-            dbc.Col(md=6, children=[
-                html.P([html.B("Question. "),
-                        "Can a wine's lab measurements predict whether tasters "
-                        f"rate it {m.GOOD_THRESHOLD} or higher out of 10?"]),
-                html.P([html.B("Data. "),
-                        f"{m.n_raw:,} red wines from the UCI Wine Quality dataset "
-                        f"(Cortez et al., 2009). {m.n_duplicates} exact duplicate "
-                        f"rows were removed, leaving {len(m.wine):,}. "
-                        f"{m.metrics['share_good']:.0%} are rated 6 or higher."]),
-                html.P([html.B("Model. "),
-                        "Random forest with 200 trees, trained once when the "
-                        f"app starts on {m.metrics['n_train']:,} wines and "
-                        f"tested on {m.metrics['n_test']} it never saw."]),
+            dbc.Col(md=4, children=[
+                html.Div(f"{m.metrics['accuracy']:.0%}", className="stat"),
+                html.P(f"of test wines classified correctly, compared with "
+                       f"{m.metrics['baseline']:.0%} by always guessing the more "
+                       "common group."),
             ]),
-            dbc.Col(md=6, children=[
-                html.Table(className="metrics", children=[html.Tbody([
-                    html.Tr([html.Td("Accuracy on test wines"),
-                             html.Td(f"{m.metrics['accuracy']:.0%}")]),
-                    html.Tr([html.Td("Always guessing the more common group"),
-                             html.Td(f"{m.metrics['baseline']:.0%}")]),
-                    html.Tr([html.Td("Of wines predicted 6+, actually 6+"),
-                             html.Td(f"{m.metrics['precision']:.0%}")]),
-                    html.Tr([html.Td("Of wines actually 6+, correctly found"),
-                             html.Td(f"{m.metrics['recall']:.0%}")]),
-                ])]),
-                html.H3("Cross-validated accuracy (5 splits)", className="mt-3"),
-                html.Table(className="metrics", children=[html.Tbody([
-                    html.Tr([html.Td(name),
-                             html.Td(f"{r['mean']:.0%} ± {r['sd']:.0%}")])
-                    for name, r in m.cv.items()
-                ])]),
-                html.P("The random forest is only slightly more accurate than "
-                       "the simpler logistic regression, and the gap is smaller "
-                       "than the variation between splits.",
-                       className="small-note mt-2"),
-                html.P("Limitation: the sliders move one measurement at a time, "
-                       "but real measurements are linked (for example, alcohol "
-                       "and density). The app warns when a slider is outside the "
-                       "range where 98% of real wines fall.",
-                       className="small-note"),
+            dbc.Col(md=4, children=[
+                html.Div(f"{m.cv['Random forest']['mean']:.0%} ± "
+                         f"{m.cv['Random forest']['sd']:.0%}", className="stat"),
+                html.P("average accuracy across 5 different train/test splits. "
+                       "A simpler logistic regression gets "
+                       f"{m.cv['Logistic regression']['mean']:.0%}, so the "
+                       "random forest is only slightly better."),
+            ]),
+            dbc.Col(md=4, children=[
+                html.H3("Keep in mind"),
+                html.Ul(className="small-list", children=[
+                    html.Li("Taster scores are subjective."),
+                    html.Li("All wines are one style (Portuguese Vinho Verde)."),
+                    html.Li("Real measurements are linked (alcohol and density), "
+                            "so extreme or unusual combinations are less "
+                            "reliable. The app warns about extreme values."),
+                ]),
             ]),
         ]),
+        html.P(f"Data: UCI Wine Quality dataset (Cortez et al., 2009), "
+               f"{m.n_duplicates} duplicate rows removed. Model: random forest, "
+               f"trained on {m.metrics['n_train']:,} wines, tested on "
+               f"{m.metrics['n_test']} it never saw.", className="small-note mb-0"),
     ]),
 
-    html.Footer("2024 datathon team project (team of three). "
+    html.Footer("2024 datathon team project (team of three, finalist). "
                 "Updated by Candis Wu, 2026.", className="footer"),
 ])
 
 # ---- Callbacks --------------------------------------------------------------
-
-
-@app.callback(Output("attr-text", "children"), Output("hist", "figure"),
-              Output("box", "figure"), Input("attr", "value"))
-def show_attribute(attr):
-    good = m.wine.loc[m.wine["good"] == 1, attr]
-    other = m.wine.loc[m.wine["good"] == 0, attr]
-    text = [
-        html.P(m.DESCRIPTIONS[attr]),
-        html.P(["Median for wines rated 6+: ", html.B(f"{good.median():g}")]),
-        html.P(["Median for wines rated below 6: ", html.B(f"{other.median():g}")]),
-    ]
-
-    hist = go.Figure()
-    hist.add_histogram(x=other, name="Below 6", marker_color=GREY, opacity=0.55,
-                       nbinsx=40)
-    hist.add_histogram(x=good, name="6 or higher", marker_color=WINE, opacity=0.65,
-                       nbinsx=40)
-    style_fig(hist)
-    hist.update_layout(barmode="overlay", showlegend=True,
-                       legend=dict(orientation="h", y=1.12, x=0))
-    hist.update_xaxes(title=attr)
-    hist.update_yaxes(title="Wines")
-
-    box = px.box(m.wine, x="quality", y=attr, color_discrete_sequence=[ROSE])
-    style_fig(box)
-    box.update_xaxes(title="Taster score", type="category",
-                     categoryorder="category ascending")
-    return text, hist, box
 
 
 @app.callback(Output("result", "children"),
@@ -213,7 +198,7 @@ def predict(*values):
     return [
         html.Div(f"{p:.0%}", className="big-number",
                  style={"color": WINE if likely else GREY}),
-        html.Div("Likely rated 6+" if likely else "Likely rated below 6",
+        html.Div("Likely rated 6 or higher" if likely else "Likely rated below 6",
                  className="result-label"),
         dbc.Progress(value=p * 100, color="danger" if likely else "secondary",
                      className="mt-2", style={"height": "8px"}),
@@ -225,6 +210,30 @@ def predict(*values):
               Input("reset", "n_clicks"), prevent_initial_call=True)
 def reset(_):
     return [m.slider_specs[f]["value"] for f in m.FEATURES]
+
+
+@app.callback(Output("attr-text", "children"), Output("hist", "figure"),
+              Input("attr", "value"))
+def compare(attr):
+    good = m.wine.loc[m.wine["good"] == 1, attr]
+    other = m.wine.loc[m.wine["good"] == 0, attr]
+    text = [
+        html.P(m.DESCRIPTIONS[attr], className="mb-1"),
+        html.P(["Typical value (median): ", html.B(f"{good.median():g}"),
+                " for wines rated 6+, ", html.B(f"{other.median():g}"),
+                " for wines rated below 6."], className="mb-0"),
+    ]
+    hist = go.Figure()
+    hist.add_histogram(x=other, name="Rated below 6", marker_color=GREY,
+                       opacity=0.55, nbinsx=40)
+    hist.add_histogram(x=good, name="Rated 6 or higher", marker_color=WINE,
+                       opacity=0.65, nbinsx=40)
+    style_fig(hist, height=250)
+    hist.update_layout(barmode="overlay", showlegend=True,
+                       legend=dict(orientation="h", y=1.15, x=0))
+    hist.update_xaxes(title=label(attr))
+    hist.update_yaxes(title="Wines")
+    return text, hist
 
 
 if __name__ == "__main__":
