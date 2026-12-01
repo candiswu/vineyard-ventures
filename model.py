@@ -4,8 +4,11 @@ Everything in this file runs once, when the app starts.
 """
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, precision_score, recall_score
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import StratifiedKFold, cross_val_score, train_test_split
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 
 DATA_FILE = "data/winequality-red.csv"
 
@@ -75,6 +78,35 @@ metrics = {
 
 importance = (pd.Series(model.feature_importances_, index=FEATURES)
               .sort_values())
+
+# ---- Checking the result ----------------------------------------------------
+
+# Cross-validation: split the data 5 different ways, train and test each time,
+# and report the average and spread. This shows whether 1 test split was lucky.
+folds = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+
+# A simpler model to compare against. Logistic regression draws one straight
+# boundary, so it needs the features on the same scale (StandardScaler).
+simple_model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))
+
+cv = {}
+for name, est in [("Random forest", RandomForestClassifier(n_estimators=200, random_state=42)),
+                  ("Logistic regression", simple_model)]:
+    scores = cross_val_score(est, X, y, cv=folds, scoring="accuracy")
+    cv[name] = {"mean": scores.mean(), "sd": scores.std()}
+
+# ---- Unusual wines ----------------------------------------------------------
+
+# 98% of real wines fall between the 1st and 99th percentile of each
+# measurement. Outside that range, the model has seen very few examples.
+typical_range = {f: (wine[f].quantile(0.01), wine[f].quantile(0.99))
+                 for f in FEATURES}
+
+
+def unusual_features(values):
+    """Names of measurements outside the range where 98% of real wines fall."""
+    return [f for f in FEATURES
+            if not typical_range[f][0] <= values[f] <= typical_range[f][1]]
 
 # Slider settings: the full range seen in the data, starting at the median
 # (a typical wine).

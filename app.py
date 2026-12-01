@@ -138,11 +138,21 @@ app.layout = dbc.Container(fluid=True, className="page", children=[
                     html.Tr([html.Td("Of wines actually 6+, correctly found"),
                              html.Td(f"{m.metrics['recall']:.0%}")]),
                 ])]),
+                html.H3("Cross-validated accuracy (5 splits)", className="mt-3"),
+                html.Table(className="metrics", children=[html.Tbody([
+                    html.Tr([html.Td(name),
+                             html.Td(f"{r['mean']:.0%} ± {r['sd']:.0%}")])
+                    for name, r in m.cv.items()
+                ])]),
+                html.P("The random forest is only slightly more accurate than "
+                       "the simpler logistic regression, and the gap is smaller "
+                       "than the variation between splits.",
+                       className="small-note mt-2"),
                 html.P("Limitation: the sliders move one measurement at a time, "
                        "but real measurements are linked (for example, alcohol "
-                       "and density). Unusual combinations are outside what the "
-                       "model has seen, so treat those predictions with caution.",
-                       className="small-note mt-2"),
+                       "and density). The app warns when a slider is outside the "
+                       "range where 98% of real wines fall.",
+                       className="small-note"),
             ]),
         ]),
     ]),
@@ -188,8 +198,18 @@ def show_attribute(attr):
 def predict(*values):
     # Dash passes slider values in the same order as m.FEATURES, so zip pairs
     # each value with its feature name.
-    p = m.chance_good(dict(zip(m.FEATURES, values)))
+    wine = dict(zip(m.FEATURES, values))
+    p = m.chance_good(wine)
     likely = p >= 0.5
+    unusual = m.unusual_features(wine)
+    warning = None
+    if unusual:
+        warning = html.Div(
+            "Unusual wine: " + ", ".join(unusual)
+            + (" is" if len(unusual) == 1 else " are")
+            + " outside the range where 98% of real wines fall, so this "
+            "prediction is less reliable.",
+            className="warning-note")
     return [
         html.Div(f"{p:.0%}", className="big-number",
                  style={"color": WINE if likely else GREY}),
@@ -197,6 +217,7 @@ def predict(*values):
                  className="result-label"),
         dbc.Progress(value=p * 100, color="danger" if likely else "secondary",
                      className="mt-2", style={"height": "8px"}),
+        warning,
     ]
 
 

@@ -23,3 +23,4 @@ table.metrics td { padding: 6px 4px; border-bottom: 1px solid #F0E8E0; }
 table.metrics td:last-child { text-align: right; font-weight: 600; color: #7A1F2B; }
 .footer { color: #7A746E; font-size: 0.8rem; margin-top: 28px; }
 .result .progress-bar.bg-danger { background-color: #7A1F2B !important; }
+.warning-note { margin-top: 12px; padding: 8px 10px; background: #FBF1E4; border-left: 3px solid #C27A2C; color: #6B4A1F; font-size: 0.85rem; text-align: left; }
